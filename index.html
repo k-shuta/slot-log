@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>スロット実戦記録</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #cbd5e1;
+            --panel-bg: #f8fafc;
+            --box-border: #cccccc;
+            --box-bg: #fafafa;
+            --parent-block-bg: #ffffff;
+            --parent-header-bg: #cbd5e1;
+            --child-block-bg: #f8fafc;
+            --child-header-bg: #e2e8f0;
+            --item-border: #eeeeee;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #444444;
+            --panel-bg: #2d2d2d;
+            --box-border: #444444;
+            --box-bg: #1a1a1a;
+            --parent-block-bg: #262626;
+            --parent-header-bg: #3c3d3e;
+            --child-block-bg: #2d2d2d;
+            --child-header-bg: #333436;
+            --item-border: #333333;
+        }
+
+        body { font-family: sans-serif; margin: 0; padding: 10px; background-color: var(--bg-color); color: var(--text-color); transition: background-color 0.3s, color 0.3s; }
+        .container { max-width: 500px; margin: 0 auto; background: var(--container-bg); padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: background-color 0.3s; }
+        
+        /* ページヘッダー */
+        .page-header-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #3b82f6; padding-bottom: 5px; margin-bottom: 15px; flex-wrap: wrap; gap: 8px; }
+        h1.page-title { font-size: 1.2rem; margin: 0; color: #3b82f6; }
+        .header-switches { display: flex; gap: 6px; align-items: center; }
+        
+        /* スイッチ類 */
+        .mode-switch-label { font-size: 0.8rem; font-weight: bold; display: flex; align-items: center; gap: 4px; background: #e2e8f0; padding: 6px 10px; border-radius: 20px; cursor: pointer; color: #333; }
+        .mode-switch-checkbox { width: 14px; height: 14px; cursor: pointer; }
+
+        /* ヘッダーエリア */
+        .header-row-inline { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; background: var(--panel-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); }
+        .inline-title-main { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; font-weight: bold; background: var(--container-bg); color: var(--text-color); }
+        
+        /* 詳細メモのアコーディオン */
+        .detail-memo-toggle { font-size: 0.85rem; font-weight: bold; color: #2563eb; cursor: pointer; user-select: none; padding: 2px 4px; display: inline-flex; align-items: center; gap: 4px; }
+        .detail-memo-toggle:hover { text-decoration: underline; }
+        .detail-memo-content { display: none; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-color); }
+        
+        .detail-row-sub { display: flex; gap: 6px; align-items: center; }
+        .inline-date { width: 130px; font-size: 0.85rem; padding: 6px; border: 1px solid var(--border-color); border-radius: 4px; font-family: sans-serif; background: var(--container-bg); color: var(--text-color); }
+        .inline-shop { flex: 1; font-size: 0.85rem; padding: 6px; border: 1px solid var(--border-color); border-radius: 4px; min-width: 0; background: var(--container-bg); color: var(--text-color); }
+        .global-memo-textarea { width: 100%; box-sizing: border-box; font-size: 0.85rem; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; resize: vertical; height: 60px; font-family: sans-serif; background: var(--container-bg); color: var(--text-color); }
+
+        /* 子役カウンター表示用スタイル */
+        .counter-summary-panel { font-size: 0.8rem; background: var(--container-bg); border: 1px solid var(--border-color); border-radius: 4px; padding: 8px; margin-top: 4px; }
+        .counter-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .counter-item-box { background: var(--panel-bg); padding: 4px 6px; border-radius: 4px; display: flex; justify-content: space-between; }
+
+        /* 履歴表示エリア */
+        #history-box { height: 340px; border: 1px solid var(--box-border); border-radius: 4px; padding: 10px; overflow-y: scroll; background: var(--box-bg); margin-bottom: 15px; }
+        
+        /* 親・子ツリーヘッダー共通構造 */
+        .tree-title-container { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+        .tree-g-num { font-weight: bold; color: #1e3a8a; background: #dbeafe; padding: 2px 5px; border-radius: 4px; cursor: pointer; border: 1px solid #bfdbfe; font-size: 0.8rem; flex-shrink: 0; }
+        .tree-g-num:hover { background: #bfdbfe; }
+        .tree-name-text { flex: 1; cursor: pointer; padding: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tree-name-text:hover { text-decoration: underline; }
+
+        /* 親ツリー */
+        .parent-block { background: var(--parent-block-bg); border: 1px solid var(--box-border); border-radius: 6px; margin-bottom: 12px; padding: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 4px solid #4a6fa5; }
+        .parent-header { font-size: 0.95rem; font-weight: bold; background: var(--parent-header-bg); padding: 6px 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color); }
+        .parent-content { padding-top: 6px; }
+
+        /* 子ツリー */
+        .child-block { background: var(--child-block-bg); border: 1px solid var(--border-color); border-radius: 4px; margin: 6px 0 6px 12px; padding: 4px; border-left: 3px solid #64748b; }
+        .child-header { font-size: 0.85rem; font-weight: bold; background: var(--child-header-bg); padding: 4px 8px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color); }
+        .child-content { padding: 4px 6px 0 6px; }
+        
+        /* 履歴アイテム */
+        .history-item { border-bottom: 1px solid var(--item-border); padding: 6px 0; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+        .history-item:last-child { border-bottom: none; }
+        
+        .insert-active-row { background-color: #fef08a !important; border-radius: 4px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        /* 独立編集ボタン */
+        .log-text-display { display: flex; align-items: center; flex: 1; gap: 4px; min-width: 0; flex-wrap: wrap; }
+        .log-g-num { font-weight: bold; color: #1e3a8a; background: #dbeafe; padding: 3px 6px; border-radius: 4px; cursor: pointer; border: 1px solid #bfdbfe; flex-shrink: 0; }
+        .log-g-num:hover { background: #bfdbfe; }
+        .log-name-text { cursor: pointer; padding: 3px 6px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
+        .log-name-text:hover { background: #e2e8f0; }
+        
+        /* 区間ゲーム数の表示用スタイル */
+        .log-diff-g { font-size: 0.75rem; color: #6b7280; font-style: italic; margin-right: 4px; }
+
+        /* コメント表示スタイル */
+        .log-comment-text { font-size: 0.8rem; color: #65a30d; background: #f4fce3; padding: 2px 6px; border-radius: 4px; border: 1px dashed #a3e635; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .edit-mode-element { display: none; }
+        
+        .delete-btn { color: #d9534f; border: none; background: none; font-size: 0.8rem; cursor: pointer; margin-left: 8px; font-weight: bold; }
+        .memo-btn { color: #65a30d; border: 1px solid #a3e635; background: var(--container-bg); font-size: 0.75rem; padding: 2px 4px; border-radius: 3px; cursor: pointer; margin-left: 6px; }
+        .insert-btn { color: #0275d8; border: 1px solid #0275d8; background: var(--container-bg); font-size: 0.75rem; padding: 2px 6px; border-radius: 3px; cursor: pointer; margin-left: auto; }
+        .tree-delete-btn { color: #ba3c3c; border: 1px solid #ba3c3c; background: var(--container-bg); font-size: 0.75rem; padding: 2px 6px; border-radius: 3px; cursor: pointer; margin-left: 8px; }
+
+        .collapse-toggle { cursor: pointer; font-size: 0.8rem; margin: 0 8px; padding: 2px 4px; background: var(--panel-bg); border-radius: 3px; border: 1px solid var(--border-color); color: var(--text-color); }
+        
+        /* 入力エリア */
+        .input-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        #g-input { flex: 1; font-size: 1.2rem; padding: 8px; border: 1px solid var(--box-border); border-radius: 4px; text-align: right; background: var(--container-bg); color: var(--text-color); }
+        #insert-indicator { font-size: 0.8rem; font-weight: bold; color: #b45309; background: #fef3c7; padding: 4px 8px; border-radius: 4px; border: 1px solid #fde68a; cursor: pointer; display: none; user-select: none; }
+        #insert-indicator:hover { background: #fde68a; }
+        
+        /* ツリー追加用カスタムボタンエリア */
+        .tree-btn-section-outer { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        .tree-sub-panel { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; background: var(--panel-bg); }
+        .tree-btn-title { font-size: 0.8rem; font-weight: bold; color: var(--text-color); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; opacity: 0.8; }
+        .tree-btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        
+        /* 子役・イベントボタンエリア */
+        .event-sub-panel { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; background: var(--panel-bg); margin-bottom: 20px; }
+        .event-section-title { font-size: 0.8rem; font-weight: bold; color: var(--text-color); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; opacity: 0.8; }
+        .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .tag-btn { font-size: 0.95rem; padding: 15px 5px; border: none; border-radius: 4px; color: white; font-weight: bold; cursor: pointer; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); }
+        
+        /* メインアクションボタン */
+        .action-btns { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+        .action-row { display: flex; gap: 8px; }
+        .action-btn { flex: 1; padding: 12px; border: none; border-radius: 4px; font-weight: bold; color: white; cursor: pointer; font-size: 0.9rem; text-align: center; }
+        .btn-save { background-color: #5cb85c; }
+        .btn-pdf { background-color: #0275d8; }
+        .btn-share { background-color: #20b2aa; }
+        .btn-copy-text { background-color: #7c3aed; }
+        .btn-reset { background-color: #f0ad4e; }
+        
+        /* 細分化されたアコーディオン用スタイル */
+        .settings-group { margin-top: 10px; border-top: 1px solid #cbd5e1; padding-top: 10px; }
+        .accordion-header { font-size: 0.9rem; font-weight: bold; color: var(--text-color); background: var(--child-header-bg); padding: 8px 12px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; opacity: 0.9; }
+        .accordion-header:hover { opacity: 1; }
+        .accordion-content { display: none; padding: 10px 4px; }
+
+        .settings-subtitle { font-size: 0.8rem; font-weight: bold; color: var(--text-color); margin: 12px 0 6px 0; padding-left: 4px; border-left: 3px solid #666; }
+        .setting-list-container { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+        .setting-input-pair { display: flex; gap: 6px; align-items: center; background: var(--panel-bg); padding: 6px; border-radius: 4px; border: 1px solid var(--border-color); }
+        .setting-input { flex: 1; font-size: 0.9rem; padding: 6px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--container-bg); color: var(--text-color); }
+        .color-picker { width: 35px; height: 35px; border: 1px solid var(--box-border); border-radius: 4px; padding: 0; cursor: pointer; background: none; }
+        .remove-btn { background-color: #ffdddd; color: #d9534f; border: 1px solid #d9534f; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+        
+        .add-btn-row { margin-bottom: 12px; }
+        .btn-add-item { width: 100%; padding: 6px; background-color: var(--panel-bg); border: 1px dashed var(--box-border); border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem; color: var(--text-color); }
+        
+        .storage-row { display: flex; gap: 8px; }
+        .btn-storage { background-color: #6c757d; font-size: 0.8rem; padding: 8px; flex: 1; border: none; border-radius: 4px; color: white; font-weight: bold; cursor: pointer; }
+        #file-input { display: none; }
+        
+        #archive-list, #template-list { max-height: 150px; overflow-y: auto; border: 1px solid var(--border-color); padding: 5px; background: var(--box-bg); border-radius: 4px; font-size: 0.85rem; }
+        .archive-item, .template-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-color); align-items: center; }
+        .load-btn { background-color: #0275d8; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="page-header-row">
+        <h1 class="page-title">スロット実戦記録</h1>
+        <div class="header-switches">
+            <label class="mode-switch-label" style="background: #333333; color: #ffffff;">
+                <input type="checkbox" id="dark-mode-toggle" class="mode-switch-checkbox" onchange="toggleDarkMode(this.checked)">
+                <span>夜間</span>
+            </label>
+            <label class="mode-switch-label">
+                <input type="checkbox" id="edit-mode-toggle" class="mode-switch-checkbox" onchange="toggleEditMode(this.checked)">
+                <span>編集</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="header-row-inline">
+        <input type="text" id="app-title" class="inline-title-main" placeholder="機種名を入力" oninput="saveAll()">
+        
+        <div class="detail-memo-toggle" onclick="toggleDetailMemoAccordion()">
+            <span id="detail-arrow">▶</span> <span>詳細メモ（日付・店舗名・全体メモ・確率）</span>
+        </div>
+        
+        <div id="detail-memo-content-area" class="detail-memo-content">
+            <div class="detail-row-sub">
+                <input type="date" id="app-date" class="inline-date" oninput="saveAll()">
+                <input type="text" id="app-shop" class="inline-shop" placeholder="店舗名を入力" oninput="saveAll()">
+            </div>
+            <textarea id="app-global-memo" class="global-memo-textarea" placeholder="実戦全体のメモ・考察（設定推測、トータル収支など）" oninput="saveAll()"></textarea>
+            
+            <div class="counter-summary-panel">
+                <div style="font-weight:bold; margin-bottom:4px; font-size:0.75rem;">🎰 子役・イベント出現率カウンター</div>
+                <div id="realtime-counter-grid" class="counter-grid">
+                    <div style="color:#999; font-size:0.75rem; padding:4px;">データが入力されるとここに確率が自動集計されます</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="history-box"></div>
+
+    <div class="input-row">
+        <span id="insert-indicator" onclick="cancelInsertMode()" title="クリックで解除">⚠️ 割り込み中 (解除❌)</span>
+        <input type="number" id="g-input" min="0" placeholder="G数を入力 (空欄でも可)">
+    </div>
+
+    <div class="tree-btn-section-outer">
+        <div class="tree-sub-panel">
+            <div class="tree-btn-title">🌳 新しい初当たりを追加（親ツリー）</div>
+            <div id="tree-parent-button-grid" class="tree-btn-grid"></div>
+        </div>
+        <div class="tree-sub-panel">
+            <div class="tree-btn-title">🌿 当たり内ツリーを追加（子ツリー）</div>
+            <div id="tree-child-button-grid" class="tree-btn-grid"></div>
+        </div>
+    </div>
+
+    <div class="event-sub-panel">
+        <div class="event-section-title">🎰 子役・イベント</div>
+        <div id="button-grid" class="btn-grid"></div>
+    </div>
+
+    <div class="action-btns">
+        <div class="action-row">
+            <button class="action-btn btn-save" onclick="archiveCurrentLog()">記録一覧に追加</button>
+            <button class="action-btn btn-share" onclick="generateShareURL()">URLで状況共有</button>
+        </div>
+        <div class="action-row">
+            <button class="action-btn btn-copy-text" onclick="copyLogAsPureText()">テキストでコピー</button>
+            <button class="action-btn btn-pdf" onclick="exportToPDF()">PDFを出力</button>
+        </div>
+        <div class="action-row">
+            <button class="action-btn btn-reset" style="width:100%; padding:8px;" onclick="clearCurrentLog()">画面リセット</button>
+        </div>
+    </div>
+
+    <div class="settings-group">
+        <div class="accordion-header" onclick="toggleAccordion('acc-templates', 'arrow-templates')">
+            <span>🎨 ボタン構成（テンプレート）の管理</span>
+            <span id="arrow-templates">展開 ▶</span>
+        </div>
+        <div id="acc-templates" class="accordion-content">
+            <div class="add-btn-row">
+                <button class="btn-add-item" style="background-color: var(--child-header-bg);" onclick="saveCurrentButtonsAsTemplate()">現在のボタン構成をテンプレートとして保存</button>
+            </div>
+            <div id="template-list">保存された構成はここに表示されます</div>
+        </div>
+    </div>
+
+    <div class="settings-group">
+        <div class="accordion-header" onclick="toggleAccordion('acc-tree-buttons', 'arrow-tree-buttons')">
+            <span>🌳 ツリー追加ボタンの編集</span>
+            <span id="arrow-tree-buttons">展開 ▶</span>
+        </div>
+        <div id="acc-tree-buttons" class="accordion-content">
+            <div class="settings-subtitle">■ 新しい初当たり（親ツリー）ボタンの編集</div>
+            <div id="parent-btn-settings-container" class="setting-list-container"></div>
+            <div class="add-btn-row"><button class="btn-add-item" onclick="addNewTreeButtonConfig('parent')">＋ 親ツリー用のボタンを追加</button></div>
+            
+            <div class="settings-subtitle">■ 当たり内ツリー（子ツリー）ボタンの編集</div>
+            <div id="child-btn-settings-container" class="setting-list-container"></div>
+            <div class="add-btn-row"><button class="btn-add-item" onclick="addNewTreeButtonConfig('child')">＋ 子ツリー用のボタンを追加</button></div>
+        </div>
+    </div>
+
+    <div class="settings-group">
+        <div class="accordion-header" onclick="toggleAccordion('acc-normal-buttons', 'arrow-normal-buttons')">
+            <span>⚙️ 子役・イベントボタンの編集</span>
+            <span id="arrow-normal-buttons">展開 ▶</span>
+        </div>
+        <div id="acc-normal-buttons" class="accordion-content">
+            <div id="setting-inputs-container" class="setting-list-container"></div>
+            <div class="add-btn-row"><button class="btn-add-item" onclick="addNewButtonField()">＋ 通常の子役・イベントボタンを追加</button></div>
+        </div>
+    </div>
+
+    <div class="settings-group">
+        <div class="accordion-header" onclick="toggleAccordion('acc-storage', 'arrow-storage')">
+            <span>💾 端末へのファイル保存・読込</span>
+            <span id="arrow-storage">展開 ▶</span>
+        </div>
+        <div id="acc-storage" class="accordion-content">
+            <div class="storage-row">
+                <button class="btn-storage" onclick="exportCurrentToFile()">📥 今の画面をファイルに保存</button>
+                <button class="btn-storage" onclick="document.getElementById('file-input').click()">📤 ファイルから一覧に追加</button>
+                <input type="file" id="file-input" accept=".json" onchange="importToFile(this)">
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-group">
+        <div class="accordion-header" onclick="toggleAccordion('acc-archives', 'arrow-archives')">
+            <span>📁 過去の実戦記録一覧</span>
+            <span id="arrow-archives">展開 ▶</span>
+        </div>
+        <div id="acc-archives" class="accordion-content">
+            <div id="archive-list">過去の記録はここに保存されます</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const defaultButtons = [
+        { id: "b1", name: "弱チェリー", color: "#d9534f" },
+        { id: "b2", name: "強チェリー", color: "#ba3c3c" },
+        { id: "b3", name: "チャンス目", color: "#e0a800" },
+        { id: "b4", name: "スイカ", color: "#5cb85c" }
+    ];
+
+    const defaultTreeButtons = [
+        { id: "tb1", name: "通常時", color: "#166534", type: "parent" },
+        { id: "tb2", name: "CZ", color: "#2563eb", type: "child" },
+        { id: "tb3", name: "AT", color: "#4d7c0f", type: "child" },
+        { id: "tb4", name: "上位AT", color: "#65a30d", type: "child" }
+    ];
+
+    const godTemplate = {
+        id: 1111111111111,
+        name: "ミリオンゴッド",
+        buttons: [
+            { id: "gb1", name: "中段リプレイ", color: "#4a6fa5" },
+            { id: "gb2", name: "斜め黄7", color: "#e0a800" },
+            { id: "gb3", name: "中段黄7", color: "#b45309" },
+            { id: "gb4", name: "フェイク", color: "#64748b" },
+            { id: "gb5", name: "赤7", color: "#dc2626" },
+            { id: "gb6", name: "GOD", color: "#ca8a04" },
+            { id: "gb7", name: "レアsin", color: "#7c3aed" }
+        ],
+        treeButtons: [
+            { id: "gtb1", name: "通常時", color: "#166534", type: "parent" },
+            { id: "gtb2", name: "GG", color: "#eab308", type: "child" },
+            { id: "gtb3", name: "SGG", color: "#dc2626", type: "child" },
+            { id: "gtb4", name: "Z-ZONE", color: "#2563eb", type: "child" }
+        ]
+    };
+
+    function getTodayString() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    let nestedBlocks = JSON.parse(localStorage.getItem('v16_nested_blocks')) || [];
+    let buttons = JSON.parse(localStorage.getItem('v16_buttons')) || defaultButtons;
+    let treeButtons = JSON.parse(localStorage.getItem('v16_tree_buttons')) || defaultTreeButtons;
+    
+    let buttonTemplates = JSON.parse(localStorage.getItem('v16_button_templates'));
+    if (!buttonTemplates) {
+        buttonTemplates = [godTemplate];
+        localStorage.setItem('v16_button_templates', JSON.stringify(buttonTemplates));
+    }
+    
+    let appDate = localStorage.getItem('v16_app_date') || getTodayString();
+    let appTitle = localStorage.getItem('v16_app_title') || "";
+    let appShop = localStorage.getItem('v16_app_shop') || "";
+    let appGlobalMemo = localStorage.getItem('v16_app_global_memo') || "";
+    let appTheme = localStorage.getItem('v16_app_theme') || "light";
+    let archives = JSON.parse(localStorage.getItem('v16_archives')) || [];
+    
+    let isEditMode = false;
+    let insertPath = null; 
+    let accordionStates = { 'acc-normal-buttons': false, 'acc-tree-buttons': false, 'acc-storage': false, 'acc-archives': false, 'acc-templates': false };
+    let isDetailMemoOpen = false;
+
+    if (nestedBlocks.length === 0) {
+        nestedBlocks.push({ id: Date.now(), title: "実戦開始", g: "--", type: "parent", collapsed: false, children: [] });
+    } else {
+        nestedBlocks.forEach(p => {
+            if (p.g === undefined) {
+                let match = p.title.match(/^([0-9]+)G\s+(.*)$/);
+                if (match) { p.g = match[1]; p.title = match[2]; } else { p.g = "--"; }
+            }
+            if (p.children) {
+                p.children.forEach(c => {
+                    if (c.type === 'child' && c.g === undefined) {
+                        let cMatch = c.title.match(/^([0-9]+)G\s+(.*)$/);
+                        if (cMatch) { c.g = cMatch[1]; c.title = cMatch[2]; } else { c.g = "--"; }
+                    }
+                });
+            }
+        });
+    }
+
+    if (window.location.search.includes('print=true')) {
+        renderPrintPreviewMode(); 
+    } else {
+        document.getElementById('app-date').value = appDate;
+        document.getElementById('app-title').value = appTitle;
+        document.getElementById('app-shop').value = appShop;
+        document.getElementById('app-global-memo').value = appGlobalMemo;
+        
+        document.getElementById('dark-mode-toggle').checked = (appTheme === "dark");
+        document.documentElement.setAttribute('data-theme', appTheme);
+
+        setupInputWatcher();
+        updateUI();
+        renderLogs();
+        renderArchives();
+        renderTemplates();
+    }
+
+    function toggleDarkMode(isDark) {
+        appTheme = isDark ? "dark" : "light";
+        document.documentElement.setAttribute('data-theme', appTheme);
+        localStorage.setItem('v16_app_theme', appTheme);
+    }
+
+    function toggleDetailMemoAccordion() {
+        isDetailMemoOpen = !isDetailMemoOpen;
+        const content = document.getElementById('detail-memo-content-area');
+        const arrow = document.getElementById('detail-arrow');
+        if (isDetailMemoOpen) {
+            content.style.display = 'flex';
+            arrow.innerText = '▼';
+            calculateSubcountsRealtime(); 
+        } else {
+            content.style.display = 'none';
+            arrow.innerText = '▶';
+        }
+    }
+
+    function setupInputWatcher() {
+        const gInput = document.getElementById('g-input');
+        if(!gInput) return;
+        gInput.addEventListener('input', function() {
+            let value = gInput.value;
+            let converted = value.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+            if (value !== converted) gInput.value = converted;
+        });
+    }
+
+    function toggleAccordion(contentId, arrowId) {
+        accordionStates[contentId] = !accordionStates[contentId];
+        const content = document.getElementById(contentId);
+        const arrow = document.getElementById(arrowId);
+        
+        if (accordionStates[contentId]) {
+            content.style.display = 'block';
+            arrow.innerText = '閉じる ▼';
+        } else {
+            content.style.display = 'none';
+            arrow.innerText = '展開 ▶';
+        }
+    }
+
+    function toggleEditMode(checked) {
+        isEditMode = checked;
+        const elements = document.querySelectorAll('.edit-mode-element');
+        elements.forEach(el => { el.style.display = checked ? 'inline-block' : 'none'; });
+        if (!checked) cancelInsertMode();
+        renderLogs();
+    }
+
+    function updateUI() {
+        const btnGrid = document.getElementById('button-grid');
+        const pTreeBtnGrid = document.getElementById('tree-parent-button-grid');
+        const cTreeBtnGrid = document.getElementById('tree-child-button-grid');
+        const setContainer = document.getElementById('setting-inputs-container');
+        const parentSetContainer = document.getElementById('parent-btn-settings-container');
+        const childSetContainer = document.getElementById('child-btn-settings-container');
+        if(!btnGrid) return;
+        
+        btnGrid.innerHTML = "";
+        pTreeBtnGrid.innerHTML = "";
+        cTreeBtnGrid.innerHTML = "";
+        setContainer.innerHTML = "";
+        parentSetContainer.innerHTML = "";
+        childSetContainer.innerHTML = "";
+
+        treeButtons.forEach((tBtn) => {
+            const btn = document.createElement('button');
+            btn.className = 'tag-btn';
+            btn.style.backgroundColor = tBtn.color;
+            btn.innerText = tBtn.name;
+            btn.onclick = () => createDynamicTreeBlock(tBtn.name, tBtn.type);
+            
+            if (tBtn.type === 'parent') pTreeBtnGrid.appendChild(btn);
+            else cTreeBtnGrid.appendChild(btn);
+        });
+
+        buttons.forEach((btnData) => {
+            const btn = document.createElement('button');
+            btn.className = 'tag-btn';
+            btn.style.backgroundColor = btnData.color;
+            btn.innerText = btnData.name;
+            btn.onclick = () => addLog(btnData.name);
+            btnGrid.appendChild(btn);
+        });
+
+        treeButtons.forEach((tBtn, index) => {
+            const pairDiv = createSettingRowHTML(tBtn.name, tBtn.color, index, 'tree');
+            if (tBtn.type === 'parent') parentSetContainer.appendChild(pairDiv);
+            else childSetContainer.appendChild(pairDiv);
+        });
+
+        buttons.forEach((btnData, index) => {
+            const pairDiv = createSettingRowHTML(btnData.name, btnData.color, index, 'normal');
+            setContainer.appendChild(pairDiv);
+        });
+    }
+
+    function createSettingRowHTML(name, color, index, mode) {
+        const pairDiv = document.createElement('div');
+        pairDiv.className = 'setting-input-pair';
+        pairDiv.innerHTML = `
+            <input type="text" class="setting-input" value="${name}" onchange="handleNameChange(${index}, this.value, '${mode}')">
+            <input type="color" class="color-picker" value="${color}" onchange="handleColorChange(${index}, this.value, '${mode}')">
+            <button class="remove-btn" onclick="removeButtonField(${index}, '${mode}')">削除</button>
+        `;
+        return pairDiv;
+    }
+
+    function handleNameChange(index, value, mode) {
+        const cleaned = value.trim() || `ボタン${index + 1}`;
+        if (mode === 'tree') treeButtons[index].name = cleaned;
+        else buttons[index].name = cleaned;
+        saveAll(); updateUI();
+        calculateSubcountsRealtime();
+    }
+
+    function handleColorChange(index, value, mode) {
+        if (mode === 'tree') treeButtons[index].color = value;
+        else buttons[index].color = value;
+        saveAll(); updateUI();
+    }
+
+    function addNewButtonField() {
+        buttons.push({ id: "b_" + Date.now(), name: `新イベント${buttons.length + 1}`, color: "#4a6fa5" });
+        saveAll(); updateUI();
+        calculateSubcountsRealtime();
+    }
+
+    function addNewTreeButtonConfig(type) {
+        const color = type === 'parent' ? '#15803d' : '#4d7c0f';
+        treeButtons.push({ id: "tb_" + Date.now(), name: type === 'parent' ? '新ステージ' : '新AT', color: color, type: type });
+        saveAll(); updateUI();
+    }
+
+    function removeButtonField(index, mode) {
+        if (mode === 'tree') {
+            if (treeButtons.length <= 1) return;
+            treeButtons.splice(index, 1);
+        } else {
+            if (buttons.length <= 1) return;
+            buttons.splice(index, 1);
+        }
+        saveAll(); updateUI();
+        calculateSubcountsRealtime();
+    }
+
+    function saveAll() {
+        const dateEl = document.getElementById('app-date');
+        const titleEl = document.getElementById('app-title');
+        const shopEl = document.getElementById('app-shop');
+        const memoEl = document.getElementById('app-global-memo');
+        if(!dateEl || !titleEl || !shopEl || !memoEl) return;
+        appDate = dateEl.value;
+        appTitle = titleEl.value;
+        appShop = shopEl.value;
+        appGlobalMemo = memoEl.value;
+        localStorage.setItem('v16_nested_blocks', JSON.stringify(nestedBlocks));
+        localStorage.setItem('v16_buttons', JSON.stringify(buttons));
+        localStorage.setItem('v16_tree_buttons', JSON.stringify(treeButtons));
+        localStorage.setItem('v16_button_templates', JSON.stringify(buttonTemplates));
+        localStorage.setItem('v16_app_date', appDate);
+        localStorage.setItem('v16_app_title', appTitle);
+        localStorage.setItem('v16_app_shop', appShop);
+        localStorage.setItem('v16_app_global_memo', appGlobalMemo);
+    }
+
+    function renderTemplates() {
+        const list = document.getElementById('template-list');
+        if (!list) return;
+        if (buttonTemplates.length === 0) { list.innerHTML = "<div style='color:#999; padding:5px;'>保存された構成はありません</div>"; return; }
+        list.innerHTML = "";
+        buttonTemplates.forEach((template, index) => {
+            const item = document.createElement('div');
+            item.className = 'template-item';
+            item.innerHTML = `
+                <div class="template-info"><span style="font-weight:bold;">🎨 ${template.name}</span></div>
+                <div><button class="load-btn" onclick="loadTemplate(${index})">適用</button><button class="delete-btn" onclick="deleteTemplate(${index})" style="margin-left:10px;">削除</button></div>
+            `;
+            list.appendChild(item);
+        });
+    }
+
+    function loadTemplate(index) {
+        if (!confirm(`テンプレート「${buttonTemplates[index].name}」のボタン配置を画面に適用しますか？\n（※現在入力中の実戦データは消えません）`)) return;
+        const selected = buttonTemplates[index];
+        buttons = JSON.parse(JSON.stringify(selected.buttons));
+        treeButtons = JSON.parse(JSON.stringify(selected.treeButtons));
+        saveAll(); updateUI();
+        calculateSubcountsRealtime();
+    }
+
+    function deleteTemplate(index) {
+        if (confirm("このテンプレートを完全に削除しますか？")) {
+            buttonTemplates.splice(index, 1);
+            localStorage.setItem('v16_button_templates', JSON.stringify(buttonTemplates));
+            renderTemplates();
+        }
+    }
+
+    function saveCurrentButtonsAsTemplate() {
+        const tName = prompt("このボタン構成のテンプレート名を入力してください:");
+        if (!tName || tName.trim() === "") return;
+        buttonTemplates.push({ id: Date.now(), name: tName.trim(), buttons: JSON.parse(JSON.stringify(buttons)), treeButtons: JSON.parse(JSON.stringify(treeButtons)) });
+        localStorage.setItem('v16_button_templates', JSON.stringify(buttonTemplates));
+        renderTemplates();
+        alert("現在のボタン構成を保存しました！");
+    }
+
+    function createDynamicTreeBlock(buttonName, type) {
+        const gInput = document.getElementById('g-input');
+        let gValue = gInput.value.trim();
+        let finalG = "--";
+        
+        if (gValue !== "" && !isNaN(gValue)) {
+            if (parseInt(gValue, 10) < 0) {
+                alert("0以上のゲーム数を入力してください");
+                return;
+            }
+            finalG = gValue;
+        }
+
+        if (type === 'parent') {
+            const pCount = nestedBlocks.filter(b => b.type === 'parent').length + 1;
+            nestedBlocks.push({ id: Date.now(), title: `${buttonName}[${pCount}]`, g: finalG, type: "parent", collapsed: false, children: [] });
+        } else {
+            let currentParent = nestedBlocks[nestedBlocks.length - 1];
+            if (!currentParent || currentParent.type !== 'parent') return;
+            const cCount = currentParent.children.filter(b => b.type === 'child').length + 1;
+            currentParent.children.push({ id: Date.now(), title: `${buttonName}[${cCount}]`, g: finalG, type: "child", collapsed: false, children: [] });
+        }
+
+        gInput.value = "";
+        saveAll(); renderLogs();
+        calculateSubcountsRealtime();
+        gInput.focus();
+    }
+
+    function editTreeTitleText(path) {
+        if(window.location.search.includes('print=true')) return;
+        let targetBlock = null;
+        if (path.length === 1) targetBlock = nestedBlocks[path[0]];
+        else if (path.length === 2) targetBlock = nestedBlocks[path[0]].children[path[1]];
+        if (!targetBlock) return;
+        
+        const newTitle = prompt("ツリー名・メモの編集", targetBlock.title);
+        if (newTitle !== null && newTitle.trim() !== "") {
+            targetBlock.title = newTitle.trim();
+            saveAll(); renderLogs();
+        }
+    }
+
+    function editTreeGNum(path) {
+        if(window.location.search.includes('print=true')) return;
+        let targetBlock = null;
+        if (path.length === 1) targetBlock = nestedBlocks[path[0]];
+        else if (path.length === 2) targetBlock = nestedBlocks[path[0]].children[path[1]];
+        if (!targetBlock) return;
+
+        const newG = prompt("ツリー開始ゲーム数の編集（0以上の数値、または空欄はハイフン）", targetBlock.g === "--" ? "" : targetBlock.g);
+        if (newG !== null) {
+            let val = newG.trim().replace(/[^0-9]/g, "");
+            if (val === "" || parseInt(val, 10) < 0) val = "--";
+            targetBlock.g = val;
+            saveAll(); renderLogs();
+            calculateSubcountsRealtime();
+        }
+    }
+
+    function deleteTreeBlock(path) {
+        if (!confirm("このツリーと内部の履歴データをすべて削除しますか？")) return;
+        if (path.length === 1) {
+            nestedBlocks.splice(path[0], 1);
+            if (nestedBlocks.length === 0) {
+                nestedBlocks.push({ id: Date.now(), title: "実戦開始", g: "--", type: "parent", collapsed: false, children: [] });
+            }
+        } else if (path.length === 2) {
+            nestedBlocks[path[0]].children.splice(path[1], 1);
+        }
+        cancelInsertMode(); saveAll(); renderLogs();
+        calculateSubcountsRealtime();
+    }
+
+    function addLog(tagName) {
+        const gInput = document.getElementById('g-input');
+        let gValue = gInput.value.trim();
+        
+        let displayG = "--";
+        if (gValue !== "" && !isNaN(gValue)) {
+            if (parseInt(gValue, 10) < 0) {
+                alert("0以上のゲーム数を入力してください");
+                return;
+            }
+            displayG = gValue;
+        }
+
+        const logObject = { id: Date.now(), g: displayG, name: tagName, comment: "" };
+
+        if (insertPath) {
+            if (insertPath.length === 3) nestedBlocks[insertPath[0]].children[insertPath[1]].children.splice(insertPath[2], 0, logObject);
+            else if (insertPath.length === 2) nestedBlocks[insertPath[0]].children.splice(insertPath[1], 0, logObject);
+            cancelInsertMode();
+        } else {
+            let currentParent = nestedBlocks[nestedBlocks.length - 1];
+            let currentTarget = currentParent.children[currentParent.children.length - 1];
+            if (currentTarget && currentTarget.type === 'child') currentTarget.children.push(logObject);
+            else currentParent.children.push(logObject);
+        }
+
+        gInput.value = "";
+        saveAll(); renderLogs();
+        calculateSubcountsRealtime(); 
+        gInput.focus();
+    }
+
+    function setInsertMode(path) {
+        if (insertPath && JSON.stringify(insertPath) === JSON.stringify(path)) { cancelInsertMode(); return; }
+        insertPath = path;
+        renderLogs();
+        document.getElementById('insert-indicator').style.display = 'inline-block';
+        document.getElementById('g-input').focus();
+    }
+
+    function cancelInsertMode() {
+        const ind = document.getElementById('insert-indicator');
+        if (ind) ind.style.display = 'none';
+        insertPath = null;
+        renderLogs();
+    }
+
+    function editLogGNum(path) {
+        if(window.location.search.includes('print=true')) return;
+        let target = getLogTarget(path);
+        if (!target) return;
+        const newG = prompt("ゲーム数の編集（0以上の数値、または空欄/未入力はハイフン）", target.g === "--" ? "" : target.g);
+        if (newG !== null) { 
+            let val = newG.trim().replace(/[^0-9]/g, "");
+            if (val === "" || parseInt(val, 10) < 0) val = "--";
+            target.g = val; 
+            saveAll(); 
+            renderLogs();
+            calculateSubcountsRealtime();
+        }
+    }
+
+    function editLogName(path) {
+        if(window.location.search.includes('print=true')) return;
+        let target = getLogTarget(path);
+        if (!target) return;
+        const newName = prompt("子役名・イベントの変更", target.name);
+        if (newName !== null) { target.name = newName.trim() || "不明"; saveAll(); renderLogs(); calculateSubcountsRealtime(); }
+    }
+
+    function editLogComment(path) {
+        let target = getLogTarget(path);
+        if (!target) return;
+        const currentComment = target.comment || "";
+        const newComment = prompt("この履歴へのメモ・コメントを入力（空欄で消去）", currentComment);
+        if (newComment !== null) {
+            target.comment = newComment.trim();
+            saveAll(); renderLogs();
+        }
+    }
+
+    function getLogTarget(path) {
+        if (path.length === 2) return nestedBlocks[path[0]].children[path[1]];
+        if (path.length === 3) return nestedBlocks[path[0]].children[path[1]].children[path[2]];
+        return null;
+    }
+
+    function renderLogs() {
+        const box = document.getElementById('history-box');
+        if(!box) return;
+        box.innerHTML = "";
+        const dispStyle = isEditMode ? 'inline-block' : 'none';
+
+        let prevG = 0;
+        const diffMap = new Map();
+
+        nestedBlocks.forEach((parent) => {
+            if(parent.g && parent.g !== "--") {
+                let currentG = parseInt(parent.g, 10);
+                if (currentG >= prevG) prevG = currentG;
+            }
+
+            parent.children.forEach((child) => {
+                if (child.type === 'child') {
+                    if(child.g && child.g !== "--") {
+                        let currentG = parseInt(child.g, 10);
+                        if (currentG >= prevG) prevG = currentG;
+                    }
+                    child.children.forEach((log) => {
+                        if(log.g !== "--") {
+                            let currentG = parseInt(log.g, 10);
+                            let diff = currentG - prevG;
+                            diffMap.set(log.id, diff >= 0 ? `+${diff}G` : `${diff}G`);
+                            prevG = currentG;
+                        } else {
+                            diffMap.set(log.id, null);
+                        }
+                    });
+                } else {
+                    if(child.g !== "--") {
+                        let currentG = parseInt(child.g, 10);
+                        let diff = currentG - prevG;
+                        diffMap.set(child.id, diff >= 0 ? `+${diff}G` : `${diff}G`);
+                        prevG = currentG;
+                    } else {
+                        diffMap.set(child.id, null);
+                    }
+                }
+            });
+        });
+
+        nestedBlocks.forEach((parent, pIdx) => {
+            const pBlock = document.createElement('div');
+            pBlock.className = 'parent-block';
+
+            const pHeader = document.createElement('div');
+            pHeader.className = 'parent-header';
+            
+            let pGText = parent.g === "--" ? "--G" : `${parent.g}G`;
+            pHeader.innerHTML = `
+                <div class="tree-title-container">
+                    <span class="tree-g-num" onclick="editTreeGNum([${pIdx}])">${pGText}</span>
+                    <span class="tree-name-text" onclick="editTreeTitleText([${pIdx}])">📅 ${parent.title}</span>
+                </div>
+                <span class="collapse-toggle" onclick="toggleCollapse(${pIdx}, null)">${parent.collapsed ? '展開' : '隠す'}</span>
+                <button class="tree-delete-btn edit-mode-element" style="display:${dispStyle}" onclick="deleteTreeBlock([${pIdx}])">ツリー削除</button>
+            `;
+            pBlock.appendChild(pHeader);
+
+            const pContent = document.createElement('div');
+            pContent.className = 'parent-content';
+            pContent.style.display = parent.collapsed ? 'none' : 'block';
+
+            pContent.appendChild(createInsertGuideBtn([pIdx, 0], dispStyle));
+
+            parent.children.forEach((child, cIdx) => {
+                if (child.type === 'child') {
+                    const cBlock = document.createElement('div');
+                    cBlock.className = 'child-block';
+
+                    const cHeader = document.createElement('div');
+                    cHeader.className = 'child-header';
+                    
+                    let cGText = child.g === "--" ? "--G" : `${child.g}G`;
+                    cHeader.innerHTML = `
+                        <div class="tree-title-container">
+                            <span class="tree-g-num" onclick="editTreeGNum([${pIdx}, ${cIdx}])">${cGText}</span>
+                            <span class="tree-name-text" onclick="editTreeTitleText([${pIdx}, ${cIdx}])">${child.title}</span>
+                        </div>
+                        <span class="collapse-toggle" onclick="toggleCollapse(${pIdx}, ${cIdx})">${child.collapsed ? '展開' : '隠す'}</span>
+                        <button class="tree-delete-btn edit-mode-element" style="display:${dispStyle}" onclick="deleteTreeBlock([${pIdx}, ${cIdx}])">削除</button>
+                    `;
+                    cBlock.appendChild(cHeader);
+
+                    const cContent = document.createElement('div');
+                    cContent.className = 'child-content';
+                    cContent.style.display = child.collapsed ? 'none' : 'block';
+
+                    cContent.appendChild(createInsertGuideBtn([pIdx, cIdx, 0], dispStyle));
+
+                    child.children.forEach((log, lIdx) => {
+                        cContent.appendChild(createItemUI(log, [pIdx, cIdx, lIdx], dispStyle, diffMap.get(log.id)));
+                        cContent.appendChild(createInsertGuideBtn([pIdx, cIdx, lIdx + 1], dispStyle));
+                    });
+                    cBlock.appendChild(cContent);
+                    pContent.appendChild(cBlock);
+                } else {
+                    pContent.appendChild(createItemUI(child, [pIdx, cIdx], dispStyle, diffMap.get(child.id)));
+                    pContent.appendChild(createInsertGuideBtn([pIdx, cIdx + 1], dispStyle));
+                }
+            });
+
+            pBlock.appendChild(pContent);
+            box.appendChild(pBlock);
+        });
+        if (!insertPath && !isEditMode) box.scrollTop = box.scrollHeight;
+    }
+
+    function toggleCollapse(pIdx, cIdx) {
+        if (cIdx === null) nestedBlocks[pIdx].collapsed = !nestedBlocks[pIdx].collapsed;
+        else nestedBlocks[pIdx].children[cIdx].collapsed = !nestedBlocks[pIdx].children[cIdx].collapsed;
+        saveAll(); renderLogs();
+    }
+
+    function createItemUI(log, path, dispStyle, diffText) {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        let gNum = typeof log.g !== 'undefined' ? log.g : log.text.split(" ")[0];
+        let actName = typeof log.name !== 'undefined' ? log.name : log.text.split(" ")[1];
+        
+        let displayGText = gNum === "--" ? "--G" : `${gNum}G`;
+        let diffHtml = (diffText && gNum !== "--") ? `<span class="log-diff-g">(${diffText})</span>` : "";
+
+        let commentHtml = "";
+        if (log.comment && log.comment.trim() !== "") {
+            commentHtml = `<span class="log-comment-text" title="${log.comment}">💬 ${log.comment}</span>`;
+        }
+
+        item.innerHTML = `
+            <div class="log-text-display">
+                <span class="log-g-num" onclick="editLogGNum([${path.join(',')}])">${displayGText}</span>
+                ${diffHtml}
+                <span class="log-name-text" onclick="editLogName([${path.join(',')}])">${actName}</span>
+                ${commentHtml}
+            </div>
+            <div>
+                <button class="memo-btn edit-mode-element" style="display:${dispStyle}" onclick="editLogComment([${path.join(',')}]); event.stopPropagation();">📝 メモ</button>
+                <button class="delete-btn edit-mode-element" style="display:${dispStyle}" onclick="deleteNestedLog([${path.join(',')}]); event.stopPropagation();">削除</button>
+            </div>
+        `;
+        return item;
+    }
+
+    function createInsertGuideBtn(path, dispStyle) {
+        const btn = document.createElement('button');
+        btn.className = 'insert-btn edit-mode-element';
+        btn.style.display = dispStyle;
+        
+        if (insertPath && JSON.stringify(insertPath) === JSON.stringify(path)) {
+            btn.innerText = '● 選択中 (解除)';
+            btn.classList.add('insert-active-row');
+        } else {
+            btn.innerText = '＋ ここに挿入';
+        }
+        btn.onclick = () => setInsertMode(path);
+        return btn;
+    }
+
+    function deleteNestedLog(path) {
+        if (path.length === 2) nestedBlocks[path[0]].children.splice(path[1], 1);
+        else if (path.length === 3) {
+            nestedBlocks[path[0]].children[path[1]].children.splice(path[2], 1);
+            if (nestedBlocks[path[0]].children[path[1]].children.length === 0) {
+                nestedBlocks[path[0]].children.splice(path[1], 1);
+            }
+        }
+        cancelInsertMode(); saveAll(); renderLogs();
+        calculateSubcountsRealtime();
+    }
+
+    function calculateSubcountsRealtime() {
+        const grid = document.getElementById('realtime-counter-grid');
+        if (!grid) return;
+
+        let totalG = 0;
+        let countsMap = {};
+        buttons.forEach(b => countsMap[b.name] = 0);
+
+        nestedBlocks.forEach(parent => {
+            if (parent.g && parent.g !== "--") {
+                let gNum = parseInt(parent.g, 10);
+                if (gNum > totalG) totalG = gNum;
+            }
+            parent.children.forEach(child => {
+                if (child.type === 'child') {
+                    if (child.g && child.g !== "--") {
+                        let gNum = parseInt(child.g, 10);
+                        if (gNum > totalG) totalG = gNum;
+                    }
+                    child.children.forEach(l => {
+                        if (l.g !== "--") {
+                            let gNum = parseInt(l.g, 10);
+                            if (gNum > totalG) totalG = gNum;
+                        }
+                        if (countsMap[l.name] !== undefined) countsMap[l.name]++;
+                    });
+                } else {
+                    if (child.g !== "--") {
+                        let gNum = parseInt(child.g, 10);
+                        if (gNum > totalG) totalG = gNum;
+                    }
+                    if (countsMap[child.name] !== undefined) countsMap[child.name]++;
+                }
+            });
+        });
+
+        const activeCounted = Object.keys(countsMap);
+        if (activeCounted.length === 0) {
+            grid.innerHTML = `<div style="color:#999; font-size:0.75rem; padding:4px;">ボタンが設定されていません</div>`;
+            return;
+        }
+
+        grid.innerHTML = "";
+        activeCounted.forEach(name => {
+            let num = countsMap[name];
+            let rateStr = "-";
+            if (num > 0 && totalG > 0) {
+                rateStr = `1/${(totalG / num).toFixed(1)}`;
+            }
+
+            const box = document.createElement('div');
+            box.className = 'counter-item-box';
+            box.innerHTML = `<span style="font-weight:bold; color:var(--text-color);">${name}</span><span style="color:#3b82f6; font-weight:bold;">${num}回 (${rateStr})</span>`;
+            grid.appendChild(box);
+        });
+        
+        if (totalG > 0) {
+            const footerTotal = document.createElement('div');
+            footerTotal.style.cssText = "grid-column: span 2; text-align: right; font-weight: bold; color: #65a30d; margin-top: 4px; font-size: 0.75rem;";
+            footerTotal.innerText = `現在の算出総回転数: ${totalG}G`;
+            grid.appendChild(footerTotal);
+        }
+    }
+
+    function copyLogAsPureText() {
+        const titleVal = document.getElementById('app-title').value || "無題の機種";
+        const shopVal = document.getElementById('app-shop').value ? ` (${document.getElementById('app-shop').value})` : "";
+        const dateVal = document.getElementById('app-date').value ? ` [${document.getElementById('app-date').value.replace(/-/g, '/')}]` : "";
+        const memoVal = document.getElementById('app-global-memo').value;
+
+        let txt = `【スロット実戦記録】\n■ 機種名: ${titleVal}${shopVal}${dateVal}\n`;
+        if (memoVal && memoVal.trim() !== "") {
+            txt += `■ 全体メモ:\n${memoVal.trim()}\n`;
+        }
+        txt += `\nーーー 履歴タイムライン ーーー\n`;
+
+        nestedBlocks.forEach((parent) => {
+            let pGStr = parent.g === "--" ? "--G" : `${parent.g}G`;
+            txt += `\n📅 [${pGStr}] ${parent.title}\n`;
+            parent.children.forEach((child) => {
+                if (child.type === 'child') {
+                    let cGStr = child.g === "--" ? "--G" : `${child.g}G`;
+                    txt += `  🌿 [${cGStr}] ${child.title}\n`;
+                    child.children.forEach((l) => {
+                        let gStr = l.g === "--" ? "--G" : `${l.g}G`;
+                        let cStr = l.comment ? ` [メモ: ${l.comment}]` : "";
+                        txt += `    ・${gStr} : ${l.name}${cStr}\n`;
+                    });
+                } else {
+                    let gStr = child.g === "--" ? "--G" : `${child.g}G`;
+                    let cStr = child.comment ? ` [メモ: ${child.comment}]` : "";
+                    txt += `  ・${gStr} : ${child.name}${cStr}\n`;
+                }
+            });
+        });
+
+        navigator.clipboard.writeText(txt).then(() => {
+            alert("SNSやメモ帳に貼り付けられる「整形テキスト」をクリップボードにコピーしました！");
+        }).catch(() => {
+            alert("コピーに失敗しました。お使いのブラウザの権限を確認してください。");
+        });
+    }
+
+    function clearCurrentLog() {
+        if(confirm("現在の画面の履歴をリセットしますか？")) {
+            cancelInsertMode();
+            nestedBlocks = [{ id: Date.now(), title: "実戦開始", g: "--", type: "parent", collapsed: false, children: [] }];
+            document.getElementById('app-global-memo').value = "";
+            document.getElementById('app-shop').value = "";
+            saveAll(); renderLogs(); calculateSubcountsRealtime();
+        }
+    }
+
+    function archiveCurrentLog() {
+        const totalItems = nestedBlocks.reduce((sum, b) => sum + b.children.length, 0);
+        if (totalItems === 0) { alert("履歴が空のため記録できません"); return; }
+        const archiveItem = { id: Date.now(), date: document.getElementById('app-date').value, title: document.getElementById('app-title').value || "無題の機種", shop: document.getElementById('app-shop').value || "登録店舗なし", globalMemo: document.getElementById('app-global-memo').value, blocks: JSON.parse(JSON.stringify(nestedBlocks)), buttons: JSON.parse(JSON.stringify(buttons)), treeButtons: JSON.parse(JSON.stringify(treeButtons)) };
+        archives.unshift(archiveItem);
+        localStorage.setItem('v16_archives', JSON.stringify(archives));
+        renderArchives();
+        alert("過去の記録一覧に追加しました！");
+    }
+
+    function renderArchives() {
+        const list = document.getElementById('archive-list');
+        if(!list) return;
+        if (archives.length === 0) { list.innerHTML = "<div style='color:#999; padding:5px;'>過去の記録はありません</div>"; return; }
+        list.innerHTML = "";
+        archives.forEach((archive, index) => {
+            const item = document.createElement('div');
+            item.className = 'archive-item';
+            const formattedDate = archive.date ? archive.date.replace(/-/g, '/') : '日付なし';
+            const displayTitle = archive.title || "無題";
+            const displayShop = archive.shop ? ` (${archive.shop})` : "";
+            item.innerHTML = `
+                <div class="archive-info"><span class="archive-date">📅 ${formattedDate}</span><span class="archive-title-text" style="font-weight:bold; margin-left:6px; color:var(--text-color);">${displayTitle}${displayShop}</span></div>
+                <div><button class="load-btn" onclick="loadArchive(${index})">呼出</button><button class="delete-btn" onclick="deleteArchive(${index})" style="margin-left:10px;">消去</button></div>
+            `;
+            list.appendChild(item);
+        });
+    }
+
+    function loadArchive(index) {
+        if(nestedBlocks.length > 1 && !confirm("入力中の履歴を上書きして呼び出しますか？")) return;
+        cancelInsertMode();
+        const selected = archives[index];
+        nestedBlocks = JSON.parse(JSON.stringify(selected.blocks || []));
+        buttons = JSON.parse(JSON.stringify(selected.buttons));
+        treeButtons = JSON.parse(JSON.stringify(selected.treeButtons || defaultTreeButtons));
+        appDate = selected.date || getTodayString();
+        appTitle = selected.title || "";
+        appShop = selected.shop || "";
+        appGlobalMemo = selected.globalMemo || "";
+        document.getElementById('app-date').value = appDate;
+        document.getElementById('app-title').value = appTitle;
+        document.getElementById('app-shop').value = appShop;
+        document.getElementById('app-global-memo').value = appGlobalMemo;
+        saveAll(); updateUI(); renderLogs(); calculateSubcountsRealtime();
+    }
+
+    function deleteArchive(index) {
+        if(confirm("この過去の記録を完全に削除しますか？")) {
+            archives.splice(index, 1);
+            localStorage.setItem('v16_archives', JSON.stringify(archives));
+            renderArchives();
+        }
+    }
+
+    function exportToPDF() {
+        const totalItems = nestedBlocks.reduce((sum, b) => sum + b.children.length, 0);
+        if (totalItems === 0) { alert("出力する履歴がありません"); return; }
+        const printData = { d: appDate, t: appTitle, s: appShop, m: appGlobalMemo, nb: nestedBlocks };
+        const encoded = btoa(encodeURIComponent(JSON.stringify(printData)));
+        const printURL = `${window.location.origin}${window.location.pathname}?print=true&data=${encoded}`;
+        window.open(printURL, '_blank');
+    }
+
+    function generateShareURL() {
+        const totalItems = nestedBlocks.reduce((sum, b) => sum + b.children.length, 0);
+        if (totalItems === 0) { alert("共有するデータがありません"); return; }
+        
+        const printData = { d: document.getElementById('app-date').value, t: document.getElementById('app-title').value, s: document.getElementById('app-shop').value, m: document.getElementById('app-global-memo').value, nb: nestedBlocks };
+        const encodedData = btoa(encodeURIComponent(JSON.stringify(printData)));
+        
+        const shareURL = `${window.location.origin}${window.location.pathname}?print=true&data=${encodedData}`;
+        
+        navigator.clipboard.writeText(shareURL).then(() => {
+            alert("相手側が直接レポートとして閲覧できる「共有用URL」をコピーしました！\n確認のため、別タブでも同じプレビューを開きます。");
+            window.open(shareURL, '_blank');
+        });
+    }
+
+    function renderPrintPreviewMode() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const dataParam = urlParams.get('data');
+        try {
+            const decoded = JSON.parse(decodeURIComponent(atob(dataParam)));
+            
+            let memoBoxHtml = "";
+            if (decoded.m && decoded.m.trim() !== "") {
+                memoBoxHtml = `
+                    <div style="background:#f8fafc; border:1px dashed #cbd5e1; padding:10px; border-radius:6px; margin-bottom:20px; font-size:0.9rem; white-space:pre-wrap; color:#334155;">
+                        <strong>📝 実戦全体のまとめメモ:</strong><br>${decoded.m}
+                    </div>
+                `;
+            }
+
+            document.body.innerHTML = `
+                <div style="max-width:600px; margin:20px auto; font-family:sans-serif; background:white; padding:20px; border:1px solid #cbd5e1; border-radius:6px; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
+                    <div style="font-size:1.5rem; font-weight:bold; border-bottom:2px solid #3b82f6; padding-bottom:8px; margin-bottom:15px; color:#1e293b;">スロット実戦記録 レポート</div>
+                    <div style="font-size:0.95rem; margin-bottom:15px; color:#475569;">
+                        <strong>実戦日:</strong> ${decoded.d.replace(/-/g, '/')} &nbsp;&nbsp;&nbsp;&nbsp; 
+                        <strong>機種名:</strong> ${decoded.t || '未指定'} &nbsp;&nbsp;&nbsp;&nbsp;
+                        <strong>店舗名:</strong> ${decoded.s || '未指定'}
+                    </div>
+                    ${memoBoxHtml}
+                    <div id="print-tree-box"></div>
+                    <div style="margin-top:30px; text-align:center;" class="no-print">
+                        <button onclick="window.print()" style="padding:12px 24px; font-weight:bold; background:#0275d8; color:white; border:none; border-radius:4px; cursor:pointer; font-size:0.95rem; box-shadow:0 2px 4px rgba(0,0,0,0.1);">📄 この内容をPDF保存 / 印刷する</button>
+                    </div>
+                </div>
+                <style>
+                    body { background-color: #f8fafc; color: #333; }
+                    @media print { 
+                        body { background-color: white; }
+                        .no-print { display:none !important; } 
+                    }
+                </style>
+            `;
+            
+            const pBox = document.getElementById('print-tree-box');
+            decoded.nb.forEach(parent => {
+                const pDiv = document.createElement('div');
+                pDiv.style.cssText = "border:1px solid #94a3b8; margin-bottom:15px; border-radius:6px; background:#fff; overflow:hidden; border-left:4px solid #4a6fa5;";
+                
+                let pGStr = parent.g === "--" ? "--G" : `${parent.g}G`;
+                const pHead = document.createElement('div');
+                pHead.style.cssText = "background:#cbd5e1; font-weight:bold; padding:8px 12px; border-bottom:1px solid #94a3b8; font-size:1rem; color:#1e293b;";
+                pHead.innerText = `📅 [${pGStr}] ${parent.title}`;
+                pDiv.appendChild(pHead);
+                
+                const pCont = document.createElement('div');
+                pCont.style.padding = "8px 12px";
+                
+                parent.children.forEach(child => {
+                    if (child.type === 'child') {
+                        const cDiv = document.createElement('div');
+                        cDiv.style.cssText = "border-left:3px solid #64748b; margin:8px 0 8px 12px; padding-left:8px; background:#f8fafc; border-radius:4px; padding:4px 8px;";
+                        
+                        let cGStr = child.g === "--" ? "--G" : `${child.g}G`;
+                        const cHead = document.createElement('div');
+                        cHead.style.cssText = "font-weight:bold; background:#e2e8f0; padding:4px 8px; font-size:0.85rem; margin-bottom:4px; border-radius:3px; color:#334155;";
+                        cHead.innerText = `🌿 [${cGStr}] ${child.title}`;
+                        cDiv.appendChild(cHead);
+                        
+                        child.children.forEach(l => {
+                            const li = document.createElement('div');
+                            li.style.cssText = "padding:6px 0; border-bottom:1px dashed #e2e8f0; font-size:0.9rem; display:flex; gap:10px; align-items:center;";
+                            let dispGText = l.g === "--" ? "--G" : `${l.g}G`;
+                            let cText = l.comment ? ` <span style="font-size:0.8rem; color:#65a30d; background:#f4fce3; padding:2px 6px; border-radius:4px; border:1px dashed #a3e635;">💬 ${l.comment}</span>` : "";
+                            li.innerHTML = `<span style="font-weight:bold; color:#1e3a8a;">${dispGText}</span> <span style="color:#333; font-weight:bold;">${l.name}</span>${cText}`;
+                            cDiv.appendChild(li);
+                        });
+                        pCont.appendChild(cDiv);
+                    } else {
+                        const li = document.createElement('div');
+                        li.style.cssText = "padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:0.95rem; display:flex; gap:10px; align-items:center;";
+                        let dispGText = child.g === "--" ? "--G" : `${child.g}G`;
+                        let cText = child.comment ? ` <span style="font-size:0.8rem; color:#65a30d; background:#f4fce3; padding:2px 6px; border-radius:4px; border:1px dashed #a3e635;">💬 ${child.comment}</span>` : "";
+                        li.innerHTML = `<span style="font-weight:bold; color:#1e3a8a;">${dispGText}</span> <span style="color:#333; font-weight:bold;">${child.name}</span>${cText}`;
+                        pCont.appendChild(li);
+                    }
+                });
+                pDiv.appendChild(pCont);
+                pBox.appendChild(pDiv);
+            });
+        } catch(e) { document.body.innerHTML = "<h3>データの展開に失敗しました。</h3>"; }
+    }
+
+    function exportCurrentToFile() {
+        const currentData = { date: document.getElementById('app-date').value, title: document.getElementById('app-title').value || "", shop: document.getElementById('app-shop').value || "", globalMemo: document.getElementById('app-global-memo').value, blocks: nestedBlocks, buttons: buttons, treeButtons: treeButtons, buttonTemplates: buttonTemplates };
+        const jsonString = JSON.stringify(currentData, null, 2);
+        const blob = new Blob([jsonString], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `slot_nested_log_${currentData.date}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function importToFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported.blocks && imported.buttons) {
+                    imported.blocks.forEach(p => {
+                        if (p.g === undefined) {
+                            let match = p.title.match(/^([0-9]+)G\s+(.*)$/);
+                            if (match) { p.g = match[1]; p.title = match[2]; } else { p.g = "--"; }
+                        }
+                        if (p.children) {
+                            p.children.forEach(c => {
+                                if (c.type === 'child' && c.g === undefined) {
+                                    let cMatch = c.title.match(/^([0-9]+)G\s+(.*)$/);
+                                    if (cMatch) { c.g = cMatch[1]; c.title = cMatch[2]; } else { c.g = "--"; }
+                                }
+                            });
+                        }
+                    });
+
+                    archives.unshift({ id: Date.now(), date: imported.date || getTodayString(), title: imported.title || "インポートデータ", shop: imported.shop || "", globalMemo: imported.globalMemo || "", blocks: imported.blocks, buttons: imported.buttons, treeButtons: imported.treeButtons || defaultTreeButtons });
+                    if (imported.buttonTemplates) {
+                        buttonTemplates = imported.buttonTemplates;
+                    }
+                    localStorage.setItem('v16_button_templates', JSON.stringify(buttonTemplates));
+                    localStorage.setItem('v16_archives', JSON.stringify(archives));
+                    renderArchives();
+                    renderTemplates();
+                    calculateSubcountsRealtime();
+                    alert("データを過去の記録一覧に追加しました！");
+                }
+            } catch (err) { alert("インポートに失敗しました。"); }
+        };
+        reader.readAsText(file);
+        input.value = "";
+    }
+</script>
+
+</body>
+</html>
